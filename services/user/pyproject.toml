@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "manedge_user"
+version = "0.1.1"
+description = "User Service: manedge-user"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.13"
+fastapi = "^0.116"
+httpx = { version = "^0.28", extras = ["http2"] }
+python-dotenv = "^1.0.0"
+bcrypt = "^4.1.2"
+uvicorn = "^0.35"
+pydantic = {extras = ["email"], version = "^2.11.7"}
+pydantic-settings = "^2.10.1"
+pyjwt = "^2.9.0"
+loguru = "^0.7.3"
+beanie = "^2.0.0"
+pydantic-extra-types = "^2.10.5"
+phonenumbers = "^9.0.13"
+aiomqtt = "^2.4.0"
+minio = "^7.2.16"
+aiobotocore = "^2.24.2"
+python-multipart = "^0.0.20"
+
+[tool.poetry.dev-dependencies]
+pytest = "^8.4"
+pytest-asyncio = "^1.1"
+httpx = { version = "^0.28", extras = ["http2"] }
+
+[tool.poetry.scripts]
+user = "manedge_user.cli:user"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

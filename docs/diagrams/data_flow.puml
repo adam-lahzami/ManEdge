@@ -1,0 +1,43 @@
+#################### overview ####################
+@startuml
+actor "IoT Device" as Device
+actor "Admin User" as Admin
+
+rectangle "Cloud" {
+  [API Gateway]
+  [MQTT Broker]
+  [Device Service]
+  [Firmware Service]
+  [Firmware Storage]
+  [Database]
+}
+
+Admin --> [API Gateway]: Register Device
+Device --> [MQTT Broker]: Publish Telemetry
+[MQTT Broker] --> [Device Service]: Store Data
+Device --> [API Gateway]: Check Firmware
+[API Gateway] --> [Firmware Service]: Fetch Latest
+[Firmware Service] --> [Firmware Storage]: Get Binary
+[Firmware Storage] --> Device: Firmware Update
+@enduml
+
+#################### scheduling device state ####################
+@startuml
+actor "End User" as User
+actor "IoT Device" as Device
+
+rectangle "Cloud" {
+  [API Gateway]
+  [Device Service]
+  [MQTT Broker]
+  [Database]
+}
+
+User --> [API Gateway]: Create/Edit Schedule
+[API Gateway] --> [Device Service]: Store Schedule
+[Device Service] --> [Database]: Save Schedule
+[Device Service] --> [MQTT Broker]: Push Schedule to Device
+
+Device --> [MQTT Broker]: Status Updates
+[MQTT Broker] --> [Device Service]: Update Device State
+@enduml

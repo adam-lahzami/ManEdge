@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  admin-service:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    container_name: admin-service
+    depends_on:
+      - mongo
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017
+    restart: unless-stopped
+
+    env_file:
+      - ../environments/docker.env
+    volumes:
+      - ../manedge_admin:/app/manedge_admin
+
+  mongo-express:
+    image: mongo-express
+    ports:
+      - "8081:8081"
+    env_file:
+      - ../environments/docker.env
+
+volumes:
+  mongo_data:

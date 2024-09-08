@@ -1,0 +1,35 @@
+{
+  "inputs": [
+    {
+      "inputFile": "./admin/docs/openapi.yaml",
+      "pathModification": {
+        "prepend": "/admin"
+      }
+    },
+    {
+      "inputFile": "./auth/docs/openapi.yaml",
+      "pathModification": {
+        "prepend": "/auth"
+      }
+    },
+    {
+      "inputFile": "./device/docs/openapi.yaml",
+      "pathModification": {
+        "prepend": "/device"
+      }
+    },
+    {
+      "inputFile": "./user/docs/openapi.yaml",
+      "pathModification": {
+        "prepend": "/user"
+      }
+    },
+    {
+      "inputFile": "./firmware/docs/openapi.yaml",
+      "pathModification": {
+        "prepend": "/firmware"
+      }
+    }
+  ],
+  "output": "./output.swagger.json"
+}

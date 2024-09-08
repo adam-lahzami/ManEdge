@@ -1,0 +1,109 @@
+#################### K8s Overview ####################
+@startuml
+title Deployment Architecture with Scheduling
+
+actor "Admin User" as Admin
+actor "End User" as EndUser
+actor "IoT Device" as Device
+actor "Google/Apple OAuth" as OAuth
+
+node "Kubernetes Cluster" {
+  node "Ingress Controller" {
+    [Load Balancer]
+    [TLS Termination]
+  }
+
+  node "API Gateway" as gateway
+  note right of gateway
+    Routes all API calls to the right microservice.
+    Handles authentication, rate limiting, and request logging.
+  end note
+
+  node "Services" {
+    node "Admin Service" as admin
+    note bottom of admin
+      - Device registration
+      - Admin-level device management
+    end note
+
+    node "Auth Service" as auth
+    note bottom of auth
+      - Manages end-user authentication (Google/Apple OAuth2)
+      - Issues JWT tokens
+    end note
+
+    node "Device Service" as device
+    note bottom of device
+      - Stores device information & state
+      - Manages schedules (create, update, delete)
+      - Pushes schedule updates to devices via MQTT
+      - Handles device-to-cloud communications
+    end note
+
+    node "Firmware Service" as firmware
+    note bottom of firmware
+      - Stores firmware metadata in DB
+      - Serves firmware binaries from storage
+      - Decides if a device needs an update
+    end note
+  }
+
+  node "MQTT Broker" as mqtt
+  note right of mqtt
+    - Pub/Sub communication with devices
+    - Receives telemetry, sends control commands
+  end note
+
+  database "Mongo DB" as db
+  note right of db
+    - Stores users, devices, firmware info, and schedules
+  end note
+
+  folder "Firmware Storage" as fs
+  note right of fs
+    - Stores firmware binary files (e.g., S3, MinIO)
+  end note
+}
+
+Admin --> [Load Balancer]
+EndUser --> [Load Balancer]
+Device --> [Load Balancer]
+Device --> [mqtt]
+EndUser --> OAuth
+OAuth --> auth
+
+[Load Balancer] --> gateway
+gateway --> admin
+gateway --> auth
+gateway --> device
+gateway --> firmware
+
+admin --> db
+auth --> db
+device --> db
+firmware --> db
+firmware --> fs
+
+mqtt --> device
+@enduml
+
+#################### Pipleline ####################
+@startuml
+start
+:new changes;
+:Run Unit Tests for the concerned services;
+if (Tests Pass?) then (Yes)
+  :Build Docker Image;
+  :Push Image to Registry;
+  :Deploy to Kubernetes (via Helm);
+  :Run Integration Tests;
+  if (Integration Pass?) then (Yes)
+    :Promote to Production;
+  else (No)
+    :Rollback Deployment;
+  endif
+else (No)
+  :Fail Pipeline;
+endif
+stop
+@enduml

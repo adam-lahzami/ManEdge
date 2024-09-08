@@ -1,0 +1,40 @@
+[tool.poetry]
+name = "manedge_device_manager"
+version = "0.1.1"
+description = "Scenario scheduler Service: manedge-device-manager"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.13"
+fastapi = "^0.117"
+httpx = { version = "^0.28", extras = ["http2"] }
+python-dotenv = "^1.0.0"
+bcrypt = "^4.1.2"
+uvicorn = "^0.36"
+pydantic-settings = "^2.10.1"
+pyjwt = "^2.9.0"
+loguru = "^0.7.3"
+beanie = "^2.0.0"
+pydantic-extra-types = "^2.10.5"
+aiomqtt = "^2.4.0"
+minio = "^7.2.16"
+aiobotocore = "^2.24.2"
+python-multipart = "^0.0.20"
+fastapi-mqtt = "^2.2.0"
+questdb = "^3.0.0"
+aiohttp = "^3.12.15"
+sqlalchemy = "^2.0.43"
+asyncpg = "^0.30.0"
+
+[tool.poetry.dev-dependencies]
+pytest = "^8.4"
+pytest-asyncio = "^1.1"
+httpx = { version = "^0.28", extras = ["http2"] }
+
+[tool.poetry.scripts]
+scenario = "manedge_device_manager.cli:device_manager"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

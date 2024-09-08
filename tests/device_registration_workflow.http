@@ -1,0 +1,51 @@
+### Login and store token
+POST https://localhost:443/auth/login/
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "change_this"
+}
+
+> {% client.global.set("access_token", response.body.access_token) %}
+
+### Upload firmware file
+# curl -X 'POST'   'https://manedge.app:8443/firmware/upload?device_type=sensor&version=0'   -H 'accept: application/json'   -H 'Content-Type: multipart/form-data'   -F 'file=@./firmware.bin;type=application/octet-stream'
+POST https://localhost:443/firmware/upload?device_type=sensor&version=0
+accept: application/json
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="firmware.bin"
+
+< firmware.bin
+--WebAppBoundary--
+
+###
+
+### Get device via /firmware/all
+GET https://localhost:443/firmware/all
+Content-Type: application/json
+Authorization: Bearer {{access_token}}
+
+### Register device via /admin/devices/register
+POST https://localhost:443/admin/device_registration/register
+Content-Type: application/json
+Authorization: Bearer {{access_token}}
+
+{
+  "serial_number": "SN-001",
+  "mac_address": "00:1A:2B:3C:4D:5E",
+  "device_type": "sensor"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### Get device via /device/by-mac/{mac_address}
+GET https://localhost:443/device/by-mac/00:1A:2B:3C:4D:5E
+Content-Type: application/json
+Authorization: Bearer {{access_token}}

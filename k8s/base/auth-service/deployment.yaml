@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+        - name: auth
+          image: manedge/auth-service:latest
+          imagePullPolicy: Never  # local dev
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: auth-service-env
+#          readinessProbe:
+#            httpGet:
+#              path: /health
+#              port: 8000
+#            initialDelaySeconds: 5
+#            periodSeconds: 5

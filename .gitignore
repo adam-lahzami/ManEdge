@@ -1,0 +1,7 @@
+.idea
+
+/docker/openbao/openbao-data/
+/ldev/
+__pycache__/
+/docker/certs/client_ca/
+/docker/certs/kong/

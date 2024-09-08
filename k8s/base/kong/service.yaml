@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong
+spec:
+  type: LoadBalancer  # Or NodePort for local
+
+  selector:
+    app: kong
+  ports:
+    - name: proxy
+      port: 8000
+      targetPort: 8000
+#      nodePort: 30002
+    - name: admin
+      port: 8001
+      targetPort: 8001
+#      nodePort: 30003

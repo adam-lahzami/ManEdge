@@ -1,0 +1,434 @@
+version: "3.9"
+
+services:
+  # === CA ===
+  volumes-init:
+    image: busybox:latest
+    volumes:
+      - openbao_data:/openbao/data
+      - ./volumes/init:/init_scripts
+      - openbao_secret:/opt/openbao/secret
+      - kong_user_data:/usr/local/kong
+      - client_ca:/ca
+
+    working_dir: /
+    entrypoint: [ "sh", "./init_scripts/all.sh" ]
+
+  openbao:
+    image: ghcr.io/openbao/openbao:latest
+    container_name: openbao
+#    ports:
+#      - "8200:8200"  # OpenBao API
+    volumes:
+      - openbao_data:/openbao/data:rw
+      - ./openbao/config.hcl:/openbao/config/config.hcl
+#    command: server -dev -dev-root-token-id=root
+    command: server -config=/openbao/config/config.hcl
+    user: "1001:1001"
+    depends_on:
+      - volumes-init
+
+    restart: unless-stopped
+
+  init-openbao:
+    image: badouralix/curl-jq:latest
+    user: "1001:1001"
+
+    depends_on:
+      - openbao
+    volumes:
+      - ./openbao/scripts:/init_open_bao
+      - client_ca:/ca
+      - openbao_secret:/opt/openbao/secret
+
+    entrypoint: [ "/bin/sh", "/init_open_bao/init.sh" ]
+
+  # === DATABASES ===
+  mongo:
+    image: mongo
+    container_name: mongo
+    restart: always
+#    ports:
+#      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mongo-express:
+    image: mongo-express
+#    ports:
+#      - "8081:8081"
+    env_file:
+      - ./environment/.env
+    user: "1001:1001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    restart: always
+    ports:
+      - "9000:9000"
+#      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://manedge.app:9000/minio/health/ready" ]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
+  # init container that creates the firmware bucket in MinIO (runs once, then exits)
+  minio-init:
+    image: minio/mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: [
+      "sh", "-c",
+      "mc alias set local http://minio:9000 minioadmin minioadmin && \
+       mc mb --ignore-existing local/firmware || true && \
+       echo 'MinIO bucket created/ensured: firmware' "
+    ]
+    networks:
+      - default
+
+  # === KONG GATEWAY ===
+  kong:
+    image: kong:3.4
+    container_name: kong
+    user: "1001:1001"
+
+    restart: always
+    environment:
+      KONG_LOG_LEVEL: "debug"
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_PROXY_LISTEN: "0.0.0.0:443 ssl"
+      KONG_STATUS_LISTEN: "0.0.0.0:8100"
+      KONG_SSL_CERT: /etc/kong/certs/cert.pem
+      KONG_SSL_CERT_KEY: /etc/kong/certs/key.pem
+      KONG_NGINX_HTTP_SSL_ECDH_CURVE: secp384r1
+
+      KONG_PLUGINS: bundled,mtls-auth
+      KONG_LUA_PACKAGE_PATH: /usr/local/kong/plugins/?.lua;;
+
+      KONG_NGINX_PROXY_SSL_VERIFY_CLIENT: "optional"
+      KONG_NGINX_PROXY_SSL_CLIENT_CERTIFICATE: "/etc/secrets/rootCA.crt"
+#      KONG_NGINX_PROXY_SSL_CIPHERS: 'ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305'
+      KONG_NGINX_PROXY_SSL_CIPHERS: 'ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384'
+      KONG_NGINX_PROXY_SSL_PREFER_SERVER_CIPHERS: 'on'
+
+    ports:
+#      - "8000:8000" # Public API Gateway
+      - "8001:8001" # Admin API
+      - "8100:8100" # Status API
+      - "443:443" # https
+    volumes:
+      - ./kong/kong.yml:/etc/kong/kong.yml:ro
+      - ./kong/plugins/:/usr/local/kong/plugins/
+      - ./kong/plugins/mtls-auth:/usr/local/share/lua/5.1/kong/plugins/mtls-auth:ro
+      - kong_user_data:/usr/local/kong
+
+      - ./certs/kong:/etc/kong/certs
+      - client_ca:/etc/secrets
+    depends_on:
+      init-openbao:
+        condition: service_completed_successfully  # for root CA file
+      auth-service:
+        condition: service_started
+      admin-service:
+        condition: service_started
+      device-service:
+        condition: service_started
+      firmware-service:
+        condition: service_started
+#    healthcheck:
+##      test: [
+##        "CMD-SHELL",
+##        "exec 3<>/dev/tcp/127.0.0.1/8100; echo -e 'GET /status HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep '200 OK' <&3"
+##      ]
+##      test: ["CMD", "curl", "-f", "http://localhost:8100/status/ready"] #curl + wget not in container
+#      interval: 10s
+#      timeout: 5s
+#      retries: 5
+#      start_period: 20s
+
+  # === SERVICES ===
+  auth-service:
+    build:
+      context: ../services/auth
+      dockerfile: ./docker/Dockerfile
+    container_name: auth-service
+    image: manedge/auth-service:latest
+
+    restart: always
+#    ports:
+#      - "8002:8000"
+    env_file:
+      - ./environment/auth.env
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+    volumes:
+      - ../services/auth/manedge_auth:/app/manedge_auth
+    user: "1001:1001"
+
+
+  admin-service:
+    build:
+      context: ../services/admin
+      dockerfile: ./docker/Dockerfile
+    container_name: admin-service
+    image: manedge/admin-service:latest
+
+    restart: always
+    env_file:
+      - ./environment/admin.env
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+#    ports:
+#      - "8003:8000"
+    volumes:
+      - ../services/admin/manedge_admin:/app/manedge_admin
+      - openbao_secret:/vault/secret
+
+    user: "1001:1001"
+
+  device-service:
+    build:
+      context: ../services/device
+      dockerfile: ./docker/Dockerfile
+    image: manedge/device-service:latest
+
+    container_name: device-service
+    restart: always
+    env_file:
+      - ./environment/device.env
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+#    ports:
+#      - "8004:8000"
+    volumes:
+      - ../services/device/manedge_device:/app/manedge_device
+    user: "1001:1001"
+
+  firmware-service:
+    build:
+      context: ../services/firmware
+      dockerfile: ./docker/Dockerfile
+    image: manedge/firmware-service:latest
+
+    container_name: firmware-service
+    restart: always
+    env_file:
+      - ./environment/firmware.env
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+#    ports:
+#      - "8005:8000"
+    volumes:
+      - ../services/firmware/manedge_firmware:/app/manedge_firmware
+    user: "1001:1001"
+
+  assets-service:
+    build:
+      context: ../services/assets
+      dockerfile: ./docker/Dockerfile
+    image: manedge/assets-service:latest
+
+    container_name: assets-service
+    restart: always
+    env_file:
+      - ./environment/assets.env
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+    ports:
+      - "8007:8000"
+    volumes:
+      - ../services/assets/manedge_assets:/app/manedge_assets
+      - ../dependencies/noto-emoji/svg:/manedge_assets
+    user: "1001:1001"
+
+  user-service:
+    build:
+      context: ../services/user
+      dockerfile: ./docker/Dockerfile
+    container_name: user-service
+    image: manedge/user-service:latest
+
+    restart: always
+#    ports:
+#      - "8006:8000"
+    env_file:
+      - ./environment/user.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+      device-service:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+    volumes:
+      - client_ca:/mosquitto/certs/client
+      - ../services/user/manedge_user:/app/manedge_user
+      - ../dependencies/noto-emoji/svg:/manedge_assets
+    user: "1001:1001"
+
+  device-manager-service:
+    build:
+      context: ../services/device-manager
+      dockerfile: ./docker/Dockerfile
+    container_name: device-manager-service
+    image: manedge/device-manager-service:latest
+
+    restart: always
+#    ports:
+#      - "8006:8000"
+    env_file:
+      - ./environment/device_manager.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+    volumes:
+      - client_ca:/mosquitto/certs/client
+      - ../services/user/manedge_user:/app/manedge_user
+      - ../dependencies/noto-emoji/svg:/manedge_assets
+    user: "1001:1001"
+
+  scenario-service:
+    build:
+      context: ../services/scenario
+      dockerfile: ./docker/Dockerfile
+    container_name: scenario-service
+    image: manedge/scenario-service:latest
+
+    restart: always
+#    ports:
+#      - "8006:8000"
+    env_file:
+      - ./environment/scenario.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ../services/scenario/manedge_scenario:/app/manedge_scenario
+      - client_ca:/mosquitto/certs/client
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 3s
+      retries: 6
+    user: "1001:1001"
+
+  scenario-scheduler-service:
+    build:
+      context: ../services/scenario-scheduler
+      dockerfile: ./docker/Dockerfile
+    container_name: scenario-scheduler-service
+    image: manedge/scenario-scheduler-service:latest
+
+    restart: always
+#    ports:
+#      - "8006:8000"
+    env_file:
+      - ./environment/scenario-scheduler.env
+    volumes:
+      - ../services/scenario-scheduler/manedge_scenario_scheduler:/app/manedge_scenario_scheduler
+    depends_on:
+      mongo:
+        condition: service_healthy
+    user: "1001:1001"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT
+      - "8883:8883"   # MQTT
+      - "9101:9101"   # WebSocket remapped to 9101
+    volumes:
+      - type: bind
+        source: ./mosquitto/mosquitto.conf
+        target: /mosquitto/config/mosquitto.conf
+        bind:
+          create_host_path: true
+      - client_ca:/mosquitto/certs/client
+      - ./certs/kong/:/mosquitto/certs/server
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    depends_on:
+      - init-openbao
+    user: "1001:1001"
+
+  questdb:
+    image: questdb/questdb:latest
+    container_name: questdb
+    ports:
+      - "8812:8812"   # Postgres wire
+#      - "9000:9000"   # Web console
+      - "9009:9009"   # REST API
+    volumes:
+      - questdb_data:/root/.questdb
+
+volumes:
+  kong_user_data:
+  mongo_data:
+  openbao_data:
+  minio_data:
+  mosquitto_data:
+  mosquitto_log:
+  openbao_secret:
+  client_ca:
+  questdb_data:

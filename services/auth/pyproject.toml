@@ -1,0 +1,38 @@
+[tool.poetry]
+name = "manedge_auth"
+version = "0.1.0"
+description = "Auth Service: manedge-auth"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.116"
+beanie = "^2.0"
+pymongo = "^4.14"
+python-jose = "^3.3.0"
+httpx = { version = "^0.24.0", extras = ["http2"] }
+python-dotenv = "^1.0.0"
+passlib = "^1.7.4"
+bcrypt = "^4.1.2"
+uvicorn = "^0.30.0"
+pydantic = {extras = ["email"], version = "^2.11.7"}
+pydantic-settings = "^2.10.1"
+loguru = "^0.7.3"
+pyjwt = "^2.10.1"
+pydantic-extra-types = "^2.10.5"
+phonenumbers = "^9.0.13"
+aiosmtplib = "^4.0.2"
+oauthlib = "^3.3.1"
+requests-oauthlib = "^2.0.0"
+
+[tool.poetry.dev-dependencies]
+pytest = "^7.4.0"
+pytest-asyncio = "^0.21.0"
+httpx = { version = "^0.24.0", extras = ["http2"] }
+
+[tool.poetry.scripts]
+auth = "manedge_auth.cli:auth"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

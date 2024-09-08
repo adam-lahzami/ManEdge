@@ -1,0 +1,95 @@
+#################### Data models (Entity Relationships) ####################
+@startuml
+entity "User" {
+  * id : uuid
+  * email : string
+  * password_hash : string
+  provider : enum("local","google","apple")
+}
+
+entity "Device" {
+  * device_id : uuid
+  serial_number : string
+  mac_address : string
+  device_type : string
+  local_ip : string
+  owner_id : uuid
+}
+
+entity "Firmware" {
+  * id : uuid
+  version : string
+  url : string
+  signature : string
+  is_breaking : boolean
+}
+
+entity "DeviceFirmware" {
+  * device_id : uuid
+  current_firmware_id : uuid
+  latest_firmware_id : uuid
+}
+
+entity "Schedule" {
+  * id : uuid
+  device_id : uuid
+  start_time : datetime
+  stop_time : datetime
+  recurrence : string
+  enabled : boolean
+}
+
+User ||--o{ Device : owns
+Device ||--o{ DeviceFirmware : has
+Firmware ||--o{ DeviceFirmware : is
+Device ||--o{ Schedule : has
+@enduml
+
+#################### Data models (Entity Relationships) ####################
+@startuml
+title Service Component Architecture
+
+package "Device Service" {
+  [Device Controller]
+  [Device Logic]
+  [Device Repository]
+  [Schedule Manager]
+  note right of [Schedule Manager]
+    - Reads schedules from DB
+    - Sends MQTT commands to devices
+    - Optionally runs a cron job to trigger actions
+  end note
+}
+
+package "Admin Service" {
+  [Admin Controller]
+  [Admin Logic]
+  [Admin Repository]
+}
+
+package "Auth Service" {
+  [Auth Controller]
+  [OAuth Handler]
+  [User Repository]
+}
+
+package "Firmware Service" {
+  [Firmware Controller]
+  [Firmware Logic]
+  [Firmware Repository]
+}
+
+[Device Controller] --> [Device Logic]
+[Device Logic] --> [Device Repository]
+[Device Logic] --> [Schedule Manager]
+[Schedule Manager] --> [Device Repository]
+
+[Admin Controller] --> [Admin Logic]
+[Admin Logic] --> [Admin Repository]
+
+[Auth Controller] --> [OAuth Handler]
+[OAuth Handler] --> [User Repository]
+
+[Firmware Controller] --> [Firmware Logic]
+[Firmware Logic] --> [Firmware Repository]
+@enduml

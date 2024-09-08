@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  fastapi:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    container_name: fastapi-mqtt
+    ports:
+      - "8000:8000"
+    depends_on:
+      - questdb
+      - mosquitto
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      QUESTDB_URI: postgresql+asyncpg://admin:quest@questdb:8812/qdb
+    restart: unless-stopped
+    env_file:
+      - ../environments/docker.env
+    volumes:
+      - ../manedge_device_manager:/app/manedge_device_manager
+
+  questdb:
+    image: questdb/questdb:latest
+    container_name: questdb
+    ports:
+      - "8812:8812"   # Postgres wire
+      - "9000:9000"   # Web console
+      - "9009:9009"   # REST API
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - type: bind
+        source: ./mosquitto/mosquitto.conf
+        target: /mosquitto/config/mosquitto.conf
+        bind:
+          create_host_path: true
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+#  emqx-dashboard:
+#    image: emqx/emqx:latest
+#    container_name: emqx-dashboard
+#    ports:
+##      - "1884:1883"     # MQTT (separate from Mosquitto)
+#      - "8083:8083"     # WebSocket
+#      - "18083:18083"   # EMQX Dashboard
+
+
+volumes:
+  mongo_data:

@@ -1,0 +1,32 @@
+[tool.poetry]
+name = "manedge_admin"
+version = "0.1.1"
+description = "Admin Service: manedge-admin"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.13"
+fastapi = "^0.116"
+httpx = { version = "^0.28", extras = ["http2"] }
+python-dotenv = "^1.0.0"
+bcrypt = "^4.1.2"
+uvicorn = "^0.35"
+pydantic = {extras = ["email"], version = "^2.11.7"}
+pydantic-settings = "^2.10.1"
+pyjwt = "^2.9.0"
+loguru = "^0.7.3"
+beanie = "^2.0.0"
+
+
+[tool.poetry.dev-dependencies]
+pytest = "^8.4"
+pytest-asyncio = "^1.1"
+httpx = { version = "^0.28", extras = ["http2"] }
+
+[tool.poetry.scripts]
+admin = "manedge_admin.cli:admin"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

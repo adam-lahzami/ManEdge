@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Firmware Service
+  version: 0.1.0
+servers:
+  - url: /firmware
+paths:
+  /health:
+    get:
+      tags:
+        - health
+      summary: Health Check
+      operationId: health_check_health_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /upload:
+    post:
+      tags:
+        - Firmware
+      summary: Upload Firmware
+      operationId: upload_firmware_upload_post
+      parameters:
+        - name: device_type
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Device Type
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Version
+        - name: extension
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ""
+            title: Extension
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_firmware_upload_post'
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FirmwareOut'
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /forget:
+    post:
+      tags:
+        - Firmware
+      summary: Forget Firmware
+      operationId: forget_firmware_forget_post
+      parameters:
+        - name: device_type
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Device Type
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Version
+        - name: extension
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ""
+            title: Extension
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_forget_firmware_forget_post'
+      responses:
+        "204":
+          description: Successful Response
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /latest/{device_type}:
+    get:
+      tags:
+        - Firmware
+      summary: Get Latest Firmware
+      operationId: get_latest_firmware_latest__device_type__get
+      parameters:
+        - name: device_type
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Device Type
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FirmwareOut'
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /all:
+    get:
+      tags:
+        - Firmware
+      summary: Get All Firmware Info
+      operationId: get_all_firmware_info_all_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/FirmwareOut'
+                type: array
+                title: Response Get All Firmware Info All Get
+  /latest/{device_type}/info:
+    get:
+      tags:
+        - Firmware
+      summary: Get Latest Firmware Info
+      operationId: get_latest_firmware_info_latest__device_type__info_get
+      parameters:
+        - name: device_type
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Device Type
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /list/{device_type}:
+    get:
+      tags:
+        - Firmware
+      summary: List Firmwares
+      operationId: list_firmwares_list__device_type__get
+      parameters:
+        - name: device_type
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Device Type
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FirmwareOut'
+                title: Response List Firmwares List  Device Type  Get
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Body_forget_firmware_forget_post:
+      properties:
+        file:
+          type: string
+          format: binary
+          title: File
+      type: object
+      required:
+        - file
+      title: Body_forget_firmware_forget_post
+    Body_upload_firmware_upload_post:
+      properties:
+        file:
+          type: string
+          format: binary
+          title: File
+      type: object
+      required:
+        - file
+      title: Body_upload_firmware_upload_post
+    FirmwareOut:
+      properties:
+        id:
+          $ref: '#/components/schemas/PydanticObjectId'
+        device_type:
+          type: string
+          title: Device Type
+        version:
+          type: string
+          title: Version
+        file_name:
+          type: string
+          title: File Name
+        uploaded_at:
+          type: string
+          format: date-time
+          title: Uploaded At
+      type: object
+      required:
+        - id
+        - device_type
+        - version
+        - file_name
+        - uploaded_at
+      title: FirmwareOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    PydanticObjectId:
+      type: string
+      maxLength: 24
+      minLength: 24
+      pattern: ^[0-9a-f]{24}$
+      example: 5eb7cf5a86d9755df3a6c593
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+        - loc
+        - msg
+        - type
+      title: ValidationError

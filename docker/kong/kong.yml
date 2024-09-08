@@ -1,0 +1,111 @@
+_format_version: "3.0"
+
+services:
+  - name: auth-service
+    url: http://auth-service:8000
+    routes:
+      - name: auth-route
+        paths:
+          - /auth
+        protocols:
+          - https
+#        strip_path: true
+
+  - name: admin-service
+    url: http://admin-service:8000
+    routes:
+      - name: admin-route
+        paths:
+          - /admin
+        protocols:
+          - https
+#        strip_path: true
+
+  - name: firmware-service
+    url: http://firmware-service:8000
+    routes:
+      - name: firmware-route
+        paths:
+          - /firmware
+        protocols:
+          - https
+#        strip_path: true
+
+  - name: users-service
+    url: http://user-service:8000
+    routes:
+      - name: users-route
+        paths:
+          - /user
+        protocols:
+          - https
+
+  - name: device-manager-service
+    url: http://device-manager-service:8000
+    routes:
+      - name: device-manager-route
+        paths:
+          - /device_manager
+        protocols:
+          - https
+
+  - name: scenario-service
+    url: http://scenario-service:8000
+    routes:
+      - name: scenario-route
+        paths:
+          - /scenario
+        protocols:
+          - https
+
+  - name: assets-service
+    url: http://assets-service:8000
+    routes:
+      - name: assets-route
+        paths:
+          - /assets
+        protocols:
+          - https
+#        strip_path: true
+
+  - name: device-service
+    url: http://device-service:8000
+    routes:
+      - name: iot-device-registration
+        paths:
+          - /device/new
+        protocols:
+          - https
+        strip_path: false
+        plugins:
+          - name: mtls-auth
+      - name: device-route
+        paths:
+          - /device
+        protocols:
+          - https
+        strip_path: false
+        
+  - name: minio-service
+    url: http://minio:9000
+    routes:
+      - name: minio-route
+        paths:
+          - /minio
+        protocols:
+          - https
+        strip_path: true
+
+plugins:
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "Strict-Transport-Security:max-age=31536000; includeSubDomains; preload"
+
+#plugins:
+#  - name: mtls-auth
+#    config:
+#      ca_certificates:
+#        - /etc/secrets/rootCA.crt
+#      subject_name: "manedge-device-*"

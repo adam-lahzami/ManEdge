@@ -1,0 +1,11 @@
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml
+
+configMapGenerator:
+  - name: mosquitto-config
+    files:
+      - mosquitto.conf=mosquitto.conf
+generatorOptions:
+  disableNameSuffixHash: true

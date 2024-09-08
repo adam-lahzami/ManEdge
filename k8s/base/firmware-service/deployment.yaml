@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: firmware-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: firmware-service
+  template:
+    metadata:
+      labels:
+        app: firmware-service
+    spec:
+      containers:
+        - name: firmware
+          image: manedge/firmware-service:latest
+          imagePullPolicy: Never  # local dev
+
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: firmware-service-env
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5

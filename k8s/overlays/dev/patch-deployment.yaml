@@ -1,0 +1,7 @@
+- op: replace #action
+  path: /spec/minReplicas #resouirce we want to change
+  value: 1 #value we want to use for patching
+
+- op: replace #action
+  path: /spec/maxReplicas #resouirce we want to change
+  value: 1 #value we want to use for patching

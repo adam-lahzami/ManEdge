@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+#  - ../../base/auth-service
+#  - ../../base/admin-service
+  - ../../base
+
+patches:
+#  - target:
+#      group: networking.k8s.io  # service apiVersion
+#      version: v1
+#      kind: Ingress
+#      name: ingress
+
+  - path: patch-deployment.yaml
+    target:
+      group: autoscaling  # service apiVersion
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: auth-service-hpa
+      namespace: manedge
+
+
+  - target:
+      group: autoscaling  # service apiVersion
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: auth-service
+      namespace: manedge
+    path: patch-deployment.yaml

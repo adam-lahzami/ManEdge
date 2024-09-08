@@ -1,0 +1,104 @@
+#################### Admin Device Registration ####################
+@startuml
+actor Admin
+participant Gateway
+participant AdminService
+participant DeviceService
+participant FirmwareService
+participant DB as "Database"
+
+Admin -> Gateway: Login (email/password)
+Gateway -> AdminService: Authenticate Admin
+AdminService --> Gateway: Auth Token
+
+Admin -> Gateway: Register Device(serial, mac, type)
+Gateway -> DeviceService: Save Device Info
+DeviceService -> DB: Insert Device Record
+DeviceService -> FirmwareService: Assign Latest Firmware
+FirmwareService -> DB: Update Device Firmware Field
+DeviceService --> Gateway: Device Object
+Gateway --> Admin: Device Object
+@enduml
+
+#################### Device side Registration ####################
+@startuml
+actor Device
+participant Gateway
+participant DeviceService
+participant FirmwareService
+participant DB as "Database"
+
+Device -> Gateway: /device/new(mac_address) + certs
+Gateway -> DeviceService: device registring
+DeviceService --> DB: set_device_state: registred
+
+DeviceService -> Device: device object (includes firmware link, device type)
+DeviceService -> FirmwareService: Assign Latest Firmware
+FirmwareService -> DB: Update Device Firmware Field
+DeviceService --> Gateway: Device Object
+Gateway --> Admin: Device Object
+@enduml
+
+#################### Device Firmware Check ####################
+@startuml
+actor Device
+participant Gateway
+participant DeviceService
+participant FirmwareService
+participant Storage as "Firmware Storage"
+
+Device -> Gateway: Check Firmware(device_id)
+Gateway -> DeviceService: Get Device Info
+DeviceService -> FirmwareService: Check Latest Firmware
+FirmwareService -> DeviceService: Latest Firmware Metadata
+
+alt Firmware Newer
+    FirmwareService -> Storage: Fetch Binary
+    Storage --> FirmwareService: Binary
+    DeviceService --> Gateway: Firmware Binary + Metadata
+    Gateway --> Device: Send Binary
+else Firmware Up-to-Date
+    DeviceService --> Gateway: No Update
+    Gateway --> Device: 204 No Content
+end
+@enduml
+
+#################### End-User OAuth Login ####################
+@startuml
+actor EndUser
+participant Gateway
+participant AuthService
+participant OAuthProvider as "Google/Apple OAuth"
+
+EndUser -> Gateway: Login with Google
+Gateway -> AuthService: Start OAuth2 Flow
+AuthService -> OAuthProvider: Redirect for Consent
+OAuthProvider --> EndUser: Consent Screen
+EndUser -> OAuthProvider: Approve
+OAuthProvider --> AuthService: Auth Code
+AuthService -> OAuthProvider: Exchange for Token
+OAuthProvider --> AuthService: User Info + Token
+AuthService -> DB: Create/Retrieve User Record
+AuthService --> Gateway: JWT Token
+Gateway --> EndUser: JWT Token
+@enduml
+
+#################### Scheduling ####################
+@startuml
+actor EndUser
+participant Gateway
+participant DeviceService
+participant DB
+participant MQTTBroker as "MQTT Broker"
+
+EndUser -> Gateway: Set Schedule (device_id, start_time, stop_time, recurrence)
+Gateway -> DeviceService: Save Schedule
+DeviceService -> DB: Insert Schedule Record
+DeviceService -> MQTTBroker: Publish Schedule Update to Device
+
+... Later ...
+'Device Local Clock Triggers Start/Stop
+Device -> MQTTBroker: Status Update
+MQTTBroker -> DeviceService: Update State in DB
+@enduml
+

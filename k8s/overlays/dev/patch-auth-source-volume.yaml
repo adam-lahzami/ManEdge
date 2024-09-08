@@ -1,0 +1,13 @@
+- op: add
+  path: /spec/template/spec/volumes/-
+  value:
+    name: auth-src
+    hostPath:
+      path: ../services/auth/manedge_auth
+      type: Directory
+
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value:
+    name: auth-src
+    mountPath: /app/manedge_auth

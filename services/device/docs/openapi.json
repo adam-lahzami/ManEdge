@@ -1,0 +1,733 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Device Service",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/device"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/new": {
+      "post": {
+        "tags": [
+          "Device Registration"
+        ],
+        "summary": "Device Self Registration",
+        "operationId": "device_self_registration_new_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSelfRegistrationInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/forget_device/{mac_address}": {
+      "get": {
+        "summary": "Forget",
+        "operationId": "forget_forget_device__mac_address__get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmwareUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report_registration_status": {
+      "post": {
+        "summary": "On Self Registration Success",
+        "operationId": "on_self_registration_success_report_registration_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuccessfulRegistrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/add_new_device": {
+      "post": {
+        "tags": [
+          "Device Registration"
+        ],
+        "summary": "Register Device",
+        "operationId": "register_device_add_new_device_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDeviceRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/by-mac/{mac_address}": {
+      "get": {
+        "summary": "Get Device By Mac",
+        "operationId": "get_device_by_mac_by_mac__mac_address__get",
+        "parameters": [
+          {
+            "name": "mac_address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mac Address"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/firmware_upload": {
+      "put": {
+        "summary": "On Firmware Upload",
+        "description": "check existing devices that require this firmware, assign it to them",
+        "operationId": "on_firmware_upload_firmware_upload_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmwareUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/firmware_deleted": {
+      "put": {
+        "summary": "On Firmware Deleted",
+        "description": "check existing devices that require this firmware, assign latest existing to them",
+        "operationId": "on_firmware_deleted_firmware_deleted_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirmwareUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{device_id}/current_firmware_info": {
+      "get": {
+        "summary": "Get Device Current Firmware Info",
+        "operationId": "get_device_current_firmware_info__device_id__current_firmware_info_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Device ID",
+              "title": "Device Id"
+            },
+            "description": "Device ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{device_id}/latest_firmware_info": {
+      "get": {
+        "summary": "Get Device Latest Firmware Info",
+        "operationId": "get_device_latest_firmware_info__device_id__latest_firmware_info_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Device ID",
+              "title": "Device Id"
+            },
+            "description": "Device ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirmwareInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminDeviceRegisterRequest": {
+        "properties": {
+          "serial_number": {
+            "type": "string",
+            "title": "Serial Number"
+          },
+          "mac_address": {
+            "type": "string",
+            "title": "Mac Address"
+          },
+          "device_type": {
+            "type": "string",
+            "title": "Device Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "serial_number",
+          "mac_address",
+          "device_type"
+        ],
+        "title": "AdminDeviceRegisterRequest"
+      },
+      "Certificates": {
+        "properties": {
+          "ca_cert": {
+            "type": "string",
+            "title": "Ca Cert"
+          },
+          "client_cert": {
+            "type": "string",
+            "title": "Client Cert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ca_cert",
+          "client_cert"
+        ],
+        "title": "Certificates"
+      },
+      "Configuration": {
+        "properties": {
+          "polling_interval": {
+            "type": "integer",
+            "title": "Polling Interval"
+          },
+          "heartbeat_timeout": {
+            "type": "integer",
+            "title": "Heartbeat Timeout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "polling_interval",
+          "heartbeat_timeout"
+        ],
+        "title": "Configuration"
+      },
+      "Credentials": {
+        "properties": {
+          "mqtt": {
+            "$ref": "#/components/schemas/MqttCredentials"
+          },
+          "api_key": {
+            "type": "string",
+            "title": "Api Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mqtt",
+          "api_key"
+        ],
+        "title": "Credentials"
+      },
+      "Device": {
+        "properties": {
+          "_id": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PydanticObjectId"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MongoDB document ObjectID"
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "serial_number": {
+            "type": "string",
+            "title": "Serial Number"
+          },
+          "mac_address": {
+            "type": "string",
+            "title": "Mac Address"
+          },
+          "device_type": {
+            "type": "string",
+            "title": "Device Type"
+          },
+          "local_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Ip"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "latest_firmware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirmwareInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_firmware": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirmwareInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credentials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Credentials"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Configuration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "certificates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Certificates"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id",
+          "serial_number",
+          "mac_address",
+          "device_type"
+        ],
+        "title": "Device"
+      },
+      "DeviceRegisterRequest": {
+        "properties": {
+          "mac_address": {
+            "type": "string",
+            "title": "Mac Address"
+          },
+          "expiry_seconds": {
+            "type": "integer",
+            "title": "Expiry Seconds",
+            "default": 1800
+          }
+        },
+        "type": "object",
+        "required": [
+          "mac_address"
+        ],
+        "title": "DeviceRegisterRequest"
+      },
+      "DeviceSelfRegistrationInfo": {
+        "properties": {
+          "firmware_presigned_url": {
+            "type": "string",
+            "title": "Firmware Presigned Url"
+          },
+          "device": {
+            "$ref": "#/components/schemas/Device"
+          }
+        },
+        "type": "object",
+        "required": [
+          "firmware_presigned_url",
+          "device"
+        ],
+        "title": "DeviceSelfRegistrationInfo"
+      },
+      "FirmwareInfo": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "is_breaking": {
+            "type": "boolean",
+            "title": "Is Breaking"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "signature",
+          "is_breaking",
+          "version"
+        ],
+        "title": "FirmwareInfo"
+      },
+      "FirmwareUpdateRequest": {
+        "properties": {
+          "device_type": {
+            "type": "string",
+            "title": "Device Type"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "is_breaking": {
+            "type": "boolean",
+            "title": "Is Breaking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_type",
+          "signature",
+          "is_breaking"
+        ],
+        "title": "FirmwareUpdateRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MqttCredentials": {
+        "properties": {
+          "broker": {
+            "type": "string",
+            "title": "Broker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "broker"
+        ],
+        "title": "MqttCredentials"
+      },
+      "PydanticObjectId": {
+        "type": "string",
+        "maxLength": 24,
+        "minLength": 24,
+        "pattern": "^[0-9a-f]{24}$",
+        "example": "5eb7cf5a86d9755df3a6c593"
+      },
+      "SuccessfulRegistrationRequest": {
+        "properties": {
+          "firmware": {
+            "$ref": "#/components/schemas/FirmwareInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "firmware"
+        ],
+        "title": "SuccessfulRegistrationRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

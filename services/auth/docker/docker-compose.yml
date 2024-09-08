@@ -1,0 +1,35 @@
+version: "3.9"
+services:
+  mongo:
+    image: mongo
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    container_name: auth-service
+    env_file:
+      - ../environments/docker.env
+    volumes:
+      - ../manedge_auth:/app/manedge_auth
+
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+
+  mongo-express:
+    image: mongo-express
+    ports:
+      - "8081:8081"
+    env_file:
+      - ../environments/docker.env
+
+volumes:
+  mongo_data:

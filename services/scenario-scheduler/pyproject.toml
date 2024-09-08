@@ -1,0 +1,27 @@
+[tool.poetry]
+name = "manedge_scenario_scheduler"
+version = "0.1.1"
+description = "Scenario scheduler Service: manedge-scenario-scheduler"
+authors = []
+
+[tool.poetry.dependencies]
+python = "^3.13"
+httpx = { version = "^0.28", extras = ["http2"] }
+loguru = "^0.7.3"
+beanie = "^2.0.0"
+apscheduler = "^3.11.0"
+requests = "^2.32.5"
+pydantic-settings = "^2.10.1"
+
+[tool.poetry.dev-dependencies]
+pytest = "^8.4"
+pytest-asyncio = "^1.1"
+httpx = { version = "^0.28", extras = ["http2"] }
+
+[tool.poetry.scripts]
+scenario_schedular = "manedge_scenario_scheduler.cli:scenario_schedular"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

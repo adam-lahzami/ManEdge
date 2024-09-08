@@ -1,0 +1,268 @@
+openapi: 3.1.0
+info:
+  title: Authentication Service
+  version: 0.1.0
+servers:
+  - url: /auth
+paths:
+  /register:
+    post:
+      tags:
+        - Authentication
+      summary: Register
+      operationId: register_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        "201":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+        - HTTPBearer: []
+  /register_device_user:
+    post:
+      tags:
+        - Authentication
+      summary: Register User
+      operationId: register_user_register_device_user_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+        required: true
+      responses:
+        "201":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /login:
+    post:
+      tags:
+        - Authentication
+      summary: Login
+      operationId: login_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLogin'
+        required: true
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        "422":
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /users/me:
+    get:
+      tags:
+        - Authentication
+      summary: Users Me
+      operationId: users_me_users_me_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+        - HTTPBearer: []
+  /health:
+    get:
+      tags:
+        - health
+      summary: Health Check
+      operationId: health_check_health_get
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Location:
+      properties:
+        city:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: City
+        state:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: State
+        zip_code:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Zip Code
+        street:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Street
+        country:
+          type: string
+          title: Country
+          default: Tunisia
+      type: object
+      title: Location
+    Token:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+      type: object
+      required:
+        - access_token
+        - token_type
+      title: Token
+    UserCreate:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        name:
+          $ref: '#/components/schemas/UserName'
+        phone_number:
+          type: string
+          format: phone
+          title: Phone Number
+        location:
+          $ref: '#/components/schemas/Location'
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+        - email
+        - name
+        - phone_number
+        - location
+        - password
+      title: UserCreate
+    UserLogin:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+        - email
+        - password
+      title: UserLogin
+    UserName:
+      properties:
+        name:
+          type: string
+          title: Name
+          default: ""
+        given_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Given Name
+        family_name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Family Name
+      type: object
+      title: UserName
+    UserResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        email:
+          type: string
+          format: email
+          title: Email
+        name:
+          anyOf:
+            - type: string
+            - type: "null"
+          title: Name
+        provider:
+          type: string
+          title: Provider
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - provider
+      title: UserResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+        - loc
+        - msg
+        - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
